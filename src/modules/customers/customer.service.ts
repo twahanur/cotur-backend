@@ -3,7 +3,10 @@ import { prisma } from "../../config/prisma";
 import ApiError from "../../utils/ApiError";
 import { generateOTP } from "../../utils/generateOTP";
 import { SmsService } from "../../services/sms.service";
-import { calculatePagination, IPaginationOptions } from "../../utils/pagination";
+import {
+  calculatePagination,
+  IPaginationOptions,
+} from "../../utils/pagination";
 import { ICustomerFilters } from "./customer.interface";
 
 export class CustomerService {
@@ -17,14 +20,23 @@ export class CustomerService {
       orderBy: { createdAt: "desc" },
     });
 
-    if (existingOtp && existingOtp.cooldownUntil && new Date() < existingOtp.cooldownUntil) {
-      const remainingSeconds = Math.ceil((existingOtp.cooldownUntil.getTime() - Date.now()) / 1000);
-      throw new ApiError(429, `Please wait ${remainingSeconds} seconds before requesting another OTP`);
+    if (
+      existingOtp &&
+      existingOtp.cooldownUntil &&
+      new Date() < existingOtp.cooldownUntil
+    ) {
+      const remainingSeconds = Math.ceil(
+        (existingOtp.cooldownUntil.getTime() - Date.now()) / 1000,
+      );
+      throw new ApiError(
+        429,
+        `Please wait ${remainingSeconds} seconds before requesting another OTP`,
+      );
     }
 
     const otpCode = generateOTP();
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 mins validity
-    const cooldownUntil = new Date(Date.now() + 60 * 1000);  // 1 min cooldown
+    const cooldownUntil = new Date(Date.now() + 60 * 1000); // 1 min cooldown
 
     await prisma.otp.create({
       data: {
@@ -39,7 +51,7 @@ export class CustomerService {
     const messageBody = `Your customer verification OTP is ${otpCode}. Valid for 5 minutes.`;
     const smsSent = await SmsService.sendSms(phoneNumber, messageBody);
     if (!smsSent) {
-      throw new ApiError(500, `Failed to send verification OTP via SMS ${otpCode}`);
+      throw new ApiError(500, `Failed to send verification OTP via SMS`);
     }
   }
 
@@ -48,8 +60,13 @@ export class CustomerService {
    */
   public static async verifyAndCreateCustomer(
     agentId: string,
-    customerData: { name: string; phoneNumber: string; location: string; interestedProduct: string },
-    code: string
+    customerData: {
+      name: string;
+      phoneNumber: string;
+      location: string;
+      interestedProduct: string;
+    },
+    code: string,
   ) {
     const { name, phoneNumber, location, interestedProduct } = customerData;
 
@@ -59,7 +76,10 @@ export class CustomerService {
     });
 
     if (!otpRecord) {
-      throw new ApiError(400, "No OTP verification request found for this phone number");
+      throw new ApiError(
+        400,
+        "No OTP verification request found for this phone number",
+      );
     }
 
     if (new Date() > otpRecord.expiresAt) {
@@ -67,7 +87,10 @@ export class CustomerService {
     }
 
     if (otpRecord.attempts >= 3) {
-      throw new ApiError(400, "Maximum validation attempts exceeded. Please request a new OTP.");
+      throw new ApiError(
+        400,
+        "Maximum validation attempts exceeded. Please request a new OTP.",
+      );
     }
 
     // Match code
@@ -110,10 +133,21 @@ export class CustomerService {
   public static async getCustomers(
     user: { userId: string; role: Role },
     filters: ICustomerFilters,
-    options: IPaginationOptions
+    options: IPaginationOptions,
   ) {
-    const { page, limit, skip, sortBy, sortOrder } = calculatePagination(options);
-    const { name, phoneNumber, interestedProduct, collectedById, location, verificationStatus, startDate, endDate, searchTerm } = filters;
+    const { page, limit, skip, sortBy, sortOrder } =
+      calculatePagination(options);
+    const {
+      name,
+      phoneNumber,
+      interestedProduct,
+      collectedById,
+      location,
+      verificationStatus,
+      startDate,
+      endDate,
+      searchTerm,
+    } = filters;
 
     const andConditions: Prisma.CustomerWhereInput[] = [{ isDeleted: false }];
 
@@ -130,13 +164,19 @@ export class CustomerService {
       andConditions.push({ name: { contains: name, mode: "insensitive" } });
     }
     if (phoneNumber) {
-      andConditions.push({ phoneNumber: { contains: phoneNumber, mode: "insensitive" } });
+      andConditions.push({
+        phoneNumber: { contains: phoneNumber, mode: "insensitive" },
+      });
     }
     if (location) {
-      andConditions.push({ location: { contains: location, mode: "insensitive" } });
+      andConditions.push({
+        location: { contains: location, mode: "insensitive" },
+      });
     }
     if (interestedProduct) {
-      andConditions.push({ interestedProduct: { contains: interestedProduct, mode: "insensitive" } });
+      andConditions.push({
+        interestedProduct: { contains: interestedProduct, mode: "insensitive" },
+      });
     }
     if (verificationStatus) {
       andConditions.push({ verificationStatus });
@@ -202,7 +242,10 @@ export class CustomerService {
   /**
    * Retrieves a single customer record by ID, enforcing agent boundary constraints.
    */
-  public static async getCustomerById(user: { userId: string; role: Role }, customerId: string) {
+  public static async getCustomerById(
+    user: { userId: string; role: Role },
+    customerId: string,
+  ) {
     const customer = await prisma.customer.findUnique({
       where: { id: customerId },
       include: {
@@ -222,7 +265,10 @@ export class CustomerService {
 
     // Enforce visibility limit
     if (user.role === Role.AGENT && customer.collectedById !== user.userId) {
-      throw new ApiError(403, "Forbidden: You cannot access other agents' customer records");
+      throw new ApiError(
+        403,
+        "Forbidden: You cannot access other agents' customer records",
+      );
     }
 
     return customer;
@@ -235,7 +281,12 @@ export class CustomerService {
     updaterId: string,
     user: { userId: string; role: Role },
     customerId: string,
-    payload: { name?: string; phoneNumber?: string; location?: string; interestedProduct?: string }
+    payload: {
+      name?: string;
+      phoneNumber?: string;
+      location?: string;
+      interestedProduct?: string;
+    },
   ) {
     const customer = await prisma.customer.findUnique({
       where: { id: customerId },
@@ -247,7 +298,10 @@ export class CustomerService {
 
     // Agent validation
     if (user.role === Role.AGENT && customer.collectedById !== user.userId) {
-      throw new ApiError(403, "Forbidden: You cannot update other agents' customer records");
+      throw new ApiError(
+        403,
+        "Forbidden: You cannot update other agents' customer records",
+      );
     }
 
     // Construct history tracking details
@@ -292,7 +346,10 @@ export class CustomerService {
   /**
    * Soft deletes a customer record.
    */
-  public static async deleteCustomer(user: { userId: string; role: Role }, customerId: string) {
+  public static async deleteCustomer(
+    user: { userId: string; role: Role },
+    customerId: string,
+  ) {
     const customer = await prisma.customer.findUnique({
       where: { id: customerId },
     });
@@ -303,7 +360,10 @@ export class CustomerService {
 
     // Agent check
     if (user.role === Role.AGENT && customer.collectedById !== user.userId) {
-      throw new ApiError(403, "Forbidden: You cannot delete other agents' customer records");
+      throw new ApiError(
+        403,
+        "Forbidden: You cannot delete other agents' customer records",
+      );
     }
 
     const deletedCustomer = await prisma.customer.update({
