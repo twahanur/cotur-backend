@@ -6,13 +6,13 @@ import { prisma } from "./config/prisma";
 let server: Server | undefined;
 
 async function bootstrap() {
+  const port = Number(process.env.PORT || 3000);
   try {
     // Verify database connection on startup
     await prisma.$connect();
     console.log("🚀 Database connected successfully");
-
-    server = app.listen(env.PORT, () => {
-      console.log(`🚀 Application listening on port ${env.PORT} (env: ${env.NODE_ENV})`);
+    server = app.listen(port, "0.0.0.0", async () => {
+      console.log(`🚀 Application listening ${port} (env: ${env.NODE_ENV})`);
     });
   } catch (error) {
     console.error("❌ Failed to bootstrap application server:", error);

@@ -4,7 +4,7 @@ export class SmsService {
   /**
    * Sends an SMS via Alpha SMS Gateway.
    * If credentials are not provided in the environment, it will log the SMS code to the console for testing.
-   * 
+   *
    * @param to Phone number of the recipient
    * @param message Message body (e.g., OTP code)
    */
@@ -21,7 +21,7 @@ export class SmsService {
       url.searchParams.append("api_key", ALPHA_SMS_API_KEY);
       url.searchParams.append("msg", message);
       url.searchParams.append("to", to);
-      if (ALPHA_SMS_SENDER_ID) {
+      if (ALPHA_SMS_SENDER_ID !== "") {
         url.searchParams.append("sender_id", ALPHA_SMS_SENDER_ID);
       }
 
@@ -33,11 +33,16 @@ export class SmsService {
         throw new Error(`Alpha SMS API returned status ${response.status}`);
       }
 
-      const responseData = await response.json() as any;
-      console.log(`[SMS Service] Sent to ${to}. Gateway Response:`, responseData);
+      const responseData = (await response.json()) as any;
+      console.log(
+        `[SMS Service] Sent to ${to}. Gateway Response:`,
+        responseData,
+      );
 
       if (responseData.error !== 0) {
-        throw new Error(responseData.msg || "Unknown error from Alpha SMS gateway");
+        throw new Error(
+          responseData.msg || "Unknown error from Alpha SMS gateway",
+        );
       }
 
       return true;

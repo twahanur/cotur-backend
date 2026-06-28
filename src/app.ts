@@ -27,7 +27,7 @@ app.use(
   cors({
     origin: true, // Allow client dynamically, or specify domains in production
     credentials: true,
-  })
+  }),
 );
 
 // Body parsers
@@ -43,16 +43,16 @@ const globalLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     success: false,
-    message: "Too many requests from this IP, please try again after 15 minutes",
+    message:
+      "Too many requests from this IP, please try again after 15 minutes",
   },
 });
 app.use(globalLimiter);
-
 // Health check endpoint
 app.get("/health", (req: Request, res: Response) => {
   res.status(200).json({
     success: true,
-    message: "CDM Backend API is healthy and running",
+    message: "Cotur Backend API is healthy and running",
     timestamp: new Date(),
   });
 });

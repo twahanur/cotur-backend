@@ -38,6 +38,7 @@ const login = catchAsync(async (req: Request, res: Response) => {
       message: "Logged in successfully",
       data: {
         accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
         user: result.user,
       },
     });
@@ -53,7 +54,7 @@ const login = catchAsync(async (req: Request, res: Response) => {
 });
 
 const logout = catchAsync(async (req: Request, res: Response) => {
-  const refreshToken = req.cookies.refreshToken || req.body.refreshToken;
+  const refreshToken = req.cookies.refreshToken || req.headers.authorization;
 
   if (refreshToken) {
     await AuthService.logout(refreshToken);
@@ -82,7 +83,7 @@ const logout = catchAsync(async (req: Request, res: Response) => {
 });
 
 const refreshToken = catchAsync(async (req: Request, res: Response) => {
-  const token = req.cookies.refreshToken || req.body.refreshToken;
+  const token = req.cookies.refreshToken || req.headers.authorization;
 
   if (!token) {
     throw new ApiError(400, "Refresh token is missing");
